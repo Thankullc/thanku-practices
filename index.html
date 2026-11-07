@@ -1196,7 +1196,7 @@ function removePracticeFromDay(id,date){
   if(p.minutes) delete p.minutes[date];
   save(); render();
   if(!localStorage.getItem('onboardingSeen')) openOnboarding();
-  setTimeout(checkBackupReminder, 2000);
+  setTimeout(checkBackupReminder, 10000);
   setTimeout(checkWeeklySummary, 1500);
 }
 
