@@ -617,6 +617,20 @@
 </div>
 
 <!-- BACKUP REMINDER MODAL -->
+<div class="modal-overlay" id="updateNotice" style="display:none">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="text-align:center;font-size:32px;margin-bottom:8px">🌱</div>
+    <div class="modal-title" style="text-align:center">A new version of Tend is coming soon</div>
+    <div style="font-size:14px;color:var(--text2);text-align:center;margin-bottom:14px;line-height:1.6">To bring your history into the new version, you'll need a backup file. Tap <strong>Export Now</strong> to save one to your Downloads.</div>
+    <div style="font-size:13px;color:var(--text3);text-align:center;margin-bottom:24px;line-height:1.6">Your data lives only on this phone. Export again any time you add new entries, so your backup stays up to date.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="dismissUpdateNotice()">Later</button>
+      <button class="btn-primary" onclick="updateNoticeExport()">Export Now</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="backupBanner" style="display:none">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -1195,9 +1209,6 @@ function removePracticeFromDay(id,date){
   p.completedDates=p.completedDates.filter(d=>d!==date);
   if(p.minutes) delete p.minutes[date];
   save(); render();
-  if(!localStorage.getItem('onboardingSeen')) openOnboarding();
-  setTimeout(checkBackupReminder, 10000);
-  setTimeout(checkWeeklySummary, 1500);
 }
 
 function selectDay(iso){ state.selectedDay=iso; save(); render(); }
@@ -1824,6 +1835,28 @@ function checkWeeklySummary(){
 
 function closeWeeklySummary(){
   document.getElementById('weeklySummaryModal').style.display = 'none';
+}
+
+// ─── NEW VERSION NOTICE (before Tend 2.0) ─────────────────────────────
+// Shows when the last export is 3+ days old, at most every 3 days,
+// so backups are fresh whenever the phone installs the new version.
+function checkUpdateNotice(){
+  const last = parseInt(localStorage.getItem('lastExportTime')||'0');
+  const dismissed = parseInt(localStorage.getItem('updateNoticeDismissed')||'0');
+  const now = Date.now(), threeDays = 3*24*60*60*1000;
+  if(now-last > threeDays && now-dismissed > threeDays){
+    document.getElementById('updateNotice').style.display='flex';
+    return true;
+  }
+  return false;
+}
+function dismissUpdateNotice(){
+  document.getElementById('updateNotice').style.display='none';
+  localStorage.setItem('updateNoticeDismissed', Date.now().toString());
+}
+function updateNoticeExport(){
+  dismissUpdateNotice();
+  exportData();
 }
 
 // ─── BACKUP REMINDER ──────────────────────────────────────────────────
@@ -2696,6 +2729,9 @@ document.getElementById('realmModal').addEventListener('click',function(e){if(e.
 document.getElementById('printModal').addEventListener('click',function(e){if(e.target===this)closePrintModal();});
 document.getElementById('timeModal').addEventListener('click',function(e){if(e.target===this)closeTimeModal();});
 render();
+// Startup check: new-version notice, otherwise the 7-day backup reminder.
+// (Brand-new users who haven't seen the welcome guide get neither.)
+setTimeout(function(){ if(!localStorage.getItem('onboardingSeen')) return; if(!checkUpdateNotice()) checkBackupReminder(); }, 3000);
 </script>
 
 <div id="installBanner" style="display:none;position:fixed;bottom:80px;left:16px;right:16px;background:var(--accent);color:white;border-radius:14px;padding:14px 16px;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,0.3);display:none">
